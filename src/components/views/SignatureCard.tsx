@@ -3,6 +3,7 @@ import { FileText, Check, Clock, Users, Pen, Copy, CheckCircle2 } from 'lucide-r
 import { useState } from 'react'
 import { Card, Badge, Button, ProgressDots } from '../ui'
 import { truncateAddress, copyToClipboard } from '../../lib/utils'
+import { SigningModal } from './SigningModal'
 
 export interface SignatureInstance {
   instanceId: bigint
@@ -32,7 +33,17 @@ export function SignatureCard({
   signingInstanceId,
 }: SignatureCardProps) {
   const [copied, setCopied] = useState(false)
+  const [isModalOpen, setIsModalOpen] = useState(false)
   const isThisSigning = isSigning && signingInstanceId === instance.instanceId
+
+  const handleSignClick = () => {
+    setIsModalOpen(true)
+  }
+
+  const handleModalSign = async () => {
+    await onSign(instance.instanceId)
+    setIsModalOpen(false)
+  }
 
   const handleCopyLink = async () => {
     const url = `${window.location.origin}?instance=${instance.nonce.toString()}`
@@ -155,7 +166,7 @@ export function SignatureCard({
           {/* Action */}
           {!instance.isComplete && !instance.hasSigned && (
             <Button
-              onClick={() => onSign(instance.instanceId)}
+              onClick={handleSignClick}
               loading={isThisSigning}
               disabled={isSigning}
               icon={<Pen className="w-4 h-4" />}
@@ -164,6 +175,16 @@ export function SignatureCard({
               Sign Document
             </Button>
           )}
+
+          {/* Signing Modal */}
+          <SigningModal
+            isOpen={isModalOpen}
+            onClose={() => setIsModalOpen(false)}
+            documentTitle={instance.title}
+            instanceId={instance.instanceId}
+            onSign={handleModalSign}
+            isSigning={isThisSigning}
+          />
 
           {instance.hasSigned && !instance.isComplete && (
             <div className="flex items-center justify-center gap-2 px-4 py-3 bg-info/10 border border-info/20 rounded-lg text-info text-sm">
